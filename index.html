@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Educativo</title>
+    <style>
+        /* --- DISEÑO MINIMALISTA Y PALETA DE COLORES --- */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-gold: #fbbf24;
+            --accent-blue: #38bdf8;
+            --teacher-color: #a78bfa;
+            --student-color: #4ade80;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- FONDO DINÁMICO (Constelaciones y Estrellas) --- */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .shooting-star {
+            position: fixed;
+            right: -10px;
+            color: var(--accent-gold);
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: -1;
+            font-size: 12px;
+            animation: drift left linear forwards;
+        }
+
+        @keyframes drift {
+            from {
+                transform: translateX(0) translateY(0) rotate(0deg);
+                opacity: 0.8;
+            }
+            to {
+                transform: translateX(-105vw) translateY(20vh) rotate(-360deg);
+                opacity: 0;
+            }
+        }
+
+        /* --- CONTENEDOR PRINCIPAL --- */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            text-align: center;
+            flex: 1; /* Empuja el footer hacia abajo */
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #ffffff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2.5rem;
+        }
+
+        /* --- NAVEGACIÓN / PESTAÑAS (GAMIFICADO / INTERACTIVO) --- */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .tab-btn.active[data-tab="profesores"] {
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--teacher-color);
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.1);
+        }
+
+        .tab-btn.active[data-tab="alumnos"] {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--student-color);
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.1);
+        }
+
+        /* --- SECCIONES DE CONTENIDO --- */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .tab-content.active {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- TARJETAS DE HERRAMIENTAS --- */
+        .tool-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: left;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .tool-info h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .tool-info p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 1.2rem;
+            line-height: 1.4;
+        }
+
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+        }
+
+        /* Colores específicos por rol */
+        .profesores .tool-info h3 { color: var(--teacher-color); }
+        .profesores .btn-link { background: var(--teacher-color); color: #0f172a; }
+        .profesores .btn-link:hover { background: #b49bfa; }
+
+        .alumnos .tool-info h3 { color: var(--student-color); }
+        .alumnos .btn-link { background: var(--student-color); color: #0f172a; }
+        .alumnos .btn-link:hover { background: #61e190; }
+
+        /* --- MODAL DE CONTRASEÑA --- */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border: 1px solid var(--card-border);
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .modal-content h3 {
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            outline: none;
+        }
+
+        .modal-content input:focus {
+            border-color: var(--teacher-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 0.6rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn-confirm { background: var(--teacher-color); color: #0f172a; }
+        .btn-cancel { background: transparent; color: var(--text-muted); }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            display: none;
+        }
+
+        /* --- PIE DE PÁGINA DISCRETO --- */
+        footer {
+            padding: 1.5rem 1rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            opacity: 0.5;
+            letter-spacing: 0.5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.02);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-bg"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>Portal Educativo</h1>
+            <p>Selecciona tu rol para explorar los recursos disponibles</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="profesores">Profesores</button>
+            <button class="tab-btn" data-tab="alumnos">Alumnos</button>
+        </div>
+
+        <div id="profesores" class="tab-content active profesores">
+            <div class="tool-card">
+                <div class="tool-info">
+                    <h3>Ingreso de Notas</h3>
+                    <p>Accede al sistema oficial para la gestión, registro y sincronización de calificaciones académicas.</p>
+                    <button class="btn-link" onclick="openProtectedLink()">
+                        Ingresar de forma segura 🔒
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="alumnos" class="tab-content alumnos">
+            <div class="tool-card">
+                <div class="tool-info">
+                    <h3>Classroom Alumnos</h3>
+                    <p>Ingresa a tu aula virtual para consultar tareas, materiales de clase y comunicarte con tus docentes.</p>
+                    <a href="https://script.google.com/macros/s/AKfycbw0hut4XWTzgmtUP5zIHOOqTY8q_xrCrm6gXR0Lpt9zDC_TsqE3miQUPSxzoNmvF7Af/exec" target="_blank" class="btn-link">
+                        Abrir Classroom 🚀
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <h3>Acceso Restringido</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Introduce la clave de acceso autorizada.</p>
+            <input type="password" id="pass-input" placeholder="••••">
+            <div id="error-msg" class="error-msg">Contraseña incorrecta. Inténtalo de nuevo.</div>
+            <div class="modal-actions">
+                <button class="modal-btn btn-cancel" onclick="closeModal()">Cancelar</button>
+                <button class="modal-btn btn-confirm" onclick="verifyPassword()">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        2026 Diseñado por Elvis Santizo | lerencloud.com
+    </footer>
+
+    <script>
+        /* --- LÓGICA DE PESTAÑAS (TABS) --- */
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const targetTab = button.getAttribute('data-tab');
+
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+
+                button.classList.add('active');
+                document.getElementById(targetTab).classList.add('active');
+            });
+        });
+
+        /* --- CONTROL DEL ACCESO PROTEGIDO --- */
+        const TARGET_URL = "https://script.google.com/macros/s/AKfycbxeI7FnRIwmeDOgTtizPNl1dz85Bw2iYt84PpdU773S2Hf29ldxSm159s_6wuRO5w3Btg/exec";
+        const CORRECT_PASS = "5686";
+        const modal = document.getElementById('password-modal');
+        const passInput = document.getElementById('pass-input');
+        const errorMsg = document.getElementById('error-msg');
+
+        function openProtectedLink() {
+            modal.classList.add('active');
+            passInput.focus();
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            passInput.value = '';
+            errorMsg.style.display = 'none';
+        }
+
+        function verifyPassword() {
+            if (passInput.value === CORRECT_PASS) {
+                window.open(TARGET_URL, '_blank');
+                closeModal();
+            } else {
+                errorMsg.style.display = 'block';
+                passInput.value = '';
+                passInput.focus();
+            }
+        }
+
+        passInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') verifyPassword();
+        });
+
+
+        /* --- FONDO EFECTO CONSTELACIÓN --- */
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const maxParticles = 60;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.radius = Math.random() * 1.5 + 0.5;
+                this.vx = (Math.random() - 0.5) * 0.2;
+                this.vy = (Math.random() - 0.5) * 0.2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < maxParticles; i++) {
+            particles.push(new Particle());
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${0.05 * (1 - dist / 100)})`;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+
+
+        /* --- GENERADOR DE ESTRELLAS FUGACES (Desde la derecha) --- */
+        function createShootingStar() {
+            const star = document.createElement('div');
+            star.className = 'shooting-star';
+            star.innerHTML = '✦';
+            star.style.top = Math.random() * 80 + 'vh';
+            
+            const duration = Math.random() * 4 + 4;
+            star.style.animationDuration = duration + 's';
+            
+            document.body.appendChild(star);
+
+            setTimeout(() => {
+                star.remove();
+            }, duration * 1000);
+        }
+
+        setInterval(createShootingStar, 3500);
+    </script>
+</body>
+</html>
